@@ -65,10 +65,21 @@ def init_db():
                 amount REAL NOT NULL,
                 issued_at TEXT NOT NULL,
                 invoice_no TEXT NOT NULL UNIQUE,
-                status TEXT NOT NULL
+                status TEXT NOT NULL,
+                last_sent_at TEXT,
+                last_sent_status TEXT,
+                last_sent_email TEXT
             );
             """
         )
+
+        cols = [row["name"] for row in conn.execute("PRAGMA table_info(invoices)").fetchall()]
+        if "last_sent_at" not in cols:
+            conn.execute("ALTER TABLE invoices ADD COLUMN last_sent_at TEXT")
+        if "last_sent_status" not in cols:
+            conn.execute("ALTER TABLE invoices ADD COLUMN last_sent_status TEXT")
+        if "last_sent_email" not in cols:
+            conn.execute("ALTER TABLE invoices ADD COLUMN last_sent_email TEXT")
 
         existing = conn.execute("SELECT COUNT(*) AS count FROM spaces").fetchone()["count"]
         if existing == 0:

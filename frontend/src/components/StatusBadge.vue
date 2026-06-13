@@ -17,6 +17,8 @@ const labels = {
   parking: "停车中",
   paid: "已结算",
   issued: "已开具",
+  sent: "已发送",
+  send_failed: "发送失败",
 };
 </script>
 

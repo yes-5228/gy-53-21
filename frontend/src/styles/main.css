@@ -234,6 +234,16 @@ select {
   color: #4c5964;
 }
 
+.status-sent {
+  background: #dff3ea;
+  color: #146346;
+}
+
+.status-send_failed {
+  background: #fde4df;
+  color: #9b2e1c;
+}
+
 .form-panel {
   display: grid;
   gap: 14px;

@@ -1,7 +1,7 @@
 from flask import Blueprint, request
 
 from ..database import get_connection, rows_to_dicts
-from ..services.invoice import generate_invoice_no
+from ..services.invoice import generate_invoice_no, send_invoice_email
 
 invoices_bp = Blueprint("invoices", __name__)
 
@@ -50,3 +50,36 @@ def create_invoice():
         row = conn.execute("SELECT * FROM invoices WHERE id = ?", (cur.lastrowid,)).fetchone()
 
     return dict(row), 201
+
+
+@invoices_bp.post("/<int:invoice_id>/resend", strict_slashes=False)
+def resend_invoice(invoice_id):
+    data = request.get_json() or {}
+    email = data.get("email")
+    if not email:
+        return {"message": "请输入接收邮箱"}, 400
+
+    with get_connection() as conn:
+        invoice = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+        if not invoice:
+            return {"message": "发票记录不存在"}, 404
+        if invoice["status"] != "issued":
+            return {"message": "仅已开具的发票可重发"}, 409
+
+        success, message = send_invoice_email(dict(invoice), email)
+        status = "sent" if success else "send_failed"
+
+        conn.execute(
+            """
+            UPDATE invoices
+            SET last_sent_at = datetime('now', 'localtime'),
+                last_sent_status = ?,
+                last_sent_email = ?
+            WHERE id = ?
+            """,
+            (status, email, invoice_id),
+        )
+
+        updated = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+
+    return {"success": success, "message": message, "invoice": dict(updated)}
